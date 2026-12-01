@@ -1,0 +1,5 @@
+int a;
+int c;
+a = 1;
+c = 2;
+if (a < 2) if (c < 3) print a; else print c;

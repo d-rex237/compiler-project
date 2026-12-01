@@ -1,0 +1,8 @@
+int a;
+int b = 4;
+float x = 2.5;
+a = b * 3 + 2 * 5;
+while (a > 0) {
+    if (a < 10) print a; else print x * 2;
+    a = a - 1;
+}
