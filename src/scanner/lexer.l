@@ -2,9 +2,14 @@
 
 %{
 #include <stdio.h>
-#include "tokens.h"
+#include <stdlib.h>
+#include <string.h>
+#include "parser.tab.h"
 
 int lex_errors = 0;
+
+/* Run before every rule: remember which line the current token is on. */
+#define YY_USER_ACTION yylloc.first_line = yylloc.last_line = yylineno;
 %}
 
 DIGIT   [0-9]
@@ -19,9 +24,11 @@ LETTER  [a-zA-Z_]
 "while"     { return TOK_KW_WHILE; }
 "print"     { return TOK_KW_PRINT; }
 
-{LETTER}({LETTER}|{DIGIT})*   { return TOK_ID; }
-{DIGIT}+\.{DIGIT}+            { return TOK_FLOAT_LIT; }
-{DIGIT}+                      { return TOK_INT_LIT; }
+{LETTER}({LETTER}|{DIGIT})*   { strncpy(yylval.id, yytext, sizeof(yylval.id) - 1);
+                                yylval.id[sizeof(yylval.id) - 1] = '\0';
+                                return TOK_ID; }
+{DIGIT}+\.{DIGIT}+            { yylval.fval = atof(yytext); return TOK_FLOAT_LIT; }
+{DIGIT}+                      { yylval.ival = atoi(yytext); return TOK_INT_LIT; }
 
 "<="    { return TOK_LE; }
 ">="    { return TOK_GE; }

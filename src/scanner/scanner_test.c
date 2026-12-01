@@ -1,11 +1,16 @@
 #include <stdio.h>
-#include "tokens.h"
+#include "parser.tab.h"
+
+/* The parser normally defines these; the scanner test has no parser. */
+YYSTYPE yylval;
+YYLTYPE yylloc;
 
 extern int yylex(void);
 extern char *yytext;
 extern int yylineno;
 extern int lex_errors;
 extern FILE *yyin;
+
 
 static const char *token_name(int t) {
     switch (t) {
