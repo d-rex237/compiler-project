@@ -92,6 +92,11 @@ Node *mk_block(Node *statements, int line) {
     n->a = statements;
     return n;
 }
+Node *mk_itof(Node *expr, int line){
+    Node *n = new_node(N_ITOF, line);
+    n->a = expr;
+    n->type = T_FLOAT;
+    return n;}
 
 Node *append_stmt(Node *list, Node *stmt) {
     if (list == NULL) return stmt;

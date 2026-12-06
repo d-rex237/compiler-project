@@ -1,0 +1,6 @@
+int i = 3;
+float f = 1.5;
+float r;
+r = i + f;
+f = i;
+print r * 2;

@@ -20,7 +20,7 @@ typedef struct Node {
     double fval;      
     char name[32];        
     Type decl_type;       
-    struct Node *a, *b, *c;   /* children, meaning depends on the kind  */
+    struct Node *a, *b, *c;   
     struct Node *next;    /* next statement when statements form a list */
 } Node;
 
@@ -36,6 +36,7 @@ Node *mk_if(Node *cond, Node *then_part, Node *else_part, int line);
 Node *mk_while(Node *cond, Node *body, int line);
 Node *mk_print(Node *expr, int line);
 Node *mk_block(Node *statements, int line);
+Node *mk_itof(Node *expr, int line);
 
 /* Add a statement at the end of a statement list; returns the list head. */
 Node *append_stmt(Node *list, Node *stmt);

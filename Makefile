@@ -1,5 +1,5 @@
 CC     = gcc
-CFLAGS = -Wall -Wextra -g -Wno-unused-function -Isrc/parser -Ibuild
+CFLAGS = -Wall -Wextra -g -Wno-unused-function -Isrc/parser -Isrc/semantic -Isrc/ir -Ibuild
 
 .PHONY: all test clean scanner-test ast-test
 
@@ -17,8 +17,12 @@ build/lex.yy.c: src/scanner/lexer.l build/parser.tab.c
 	flex -o build/lex.yy.c src/scanner/lexer.l
 
 # --- the compiler ---
-compiler: build/parser.tab.c build/lex.yy.c src/parser/ast.c src/parser/ast.h src/driver/main.c
-	$(CC) $(CFLAGS) -o compiler build/parser.tab.c build/lex.yy.c src/parser/ast.c src/driver/main.c
+SRC = src/parser/ast.c src/semantic/symtab.c src/semantic/typecheck.c \
+      src/ir/tac.c src/ir/tac_gen.c src/driver/main.c
+HDR = src/parser/ast.h src/semantic/symtab.h src/semantic/typecheck.h src/ir/tac.h
+
+compiler: build/parser.tab.c build/lex.yy.c $(SRC) $(HDR)
+	$(CC) $(CFLAGS) -o compiler build/parser.tab.c build/lex.yy.c $(SRC)
 
 # --- small test programs ---
 scanner-test: build/scanner_test
