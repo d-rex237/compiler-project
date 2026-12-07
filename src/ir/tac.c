@@ -99,20 +99,20 @@ void emit_ifgoto(RelOp rel, Operand a, Operand b, int label) {
 
 /* ---------- printing ---------- */
 
-static void print_float(double v) {
+static void print_float(FILE *f, double v) {
     char buf[64];
     snprintf(buf, sizeof buf, "%g", v);
-    printf("%s", buf);
+    fprintf(f, "%s", buf);
     /* Show 2.0 as "2.0", so a float constant never looks like an int. */
-    if (!strchr(buf, '.') && !strchr(buf, 'e') && !strchr(buf, 'n')) printf(".0");
+    if (!strchr(buf, '.') && !strchr(buf, 'e') && !strchr(buf, 'n')) fprintf(f, ".0");
 }
 
-static void print_opd(const Operand *o) {
+static void print_opd(FILE *f, const Operand *o) {
     switch (o->kind) {
-    case K_VAR:   printf("%s", o->name);  break;
-    case K_TEMP:  printf("t%d", o->id);   break;
-    case K_INT:   printf("%d", o->ival);  break;
-    case K_FLOAT: print_float(o->fval);   break;
+    case K_VAR:   fprintf(f, "%s", o->name);  break;
+    case K_TEMP:  fprintf(f, "t%d", o->id);   break;
+    case K_INT:   fprintf(f, "%d", o->ival);  break;
+    case K_FLOAT: print_float(f, o->fval);    break;
     default:      break;
     }
 }
@@ -137,56 +137,58 @@ static const char *rel_symbol(RelOp r) {
     }
 }
 
+/* Writes the text of instruction i to f: no index, no newline at the end. */
+void tac_fprint_instr(FILE *f, int i) {
+    const Instr *in = &code[i];
+    switch (in->op) {
+    case OP_LABEL:
+        fprintf(f, "L%d:", in->label);
+        break;
+    case OP_GOTO:
+        fprintf(f, "    goto L%d", in->label);
+        break;
+    case OP_IFGOTO:
+        fprintf(f, "    if ");
+        print_opd(f, &in->a);
+        fprintf(f, " %s ", rel_symbol(in->rel));
+        print_opd(f, &in->b);
+        fprintf(f, " goto L%d", in->label);
+        break;
+    case OP_PRINT:
+        fprintf(f, "    print ");
+        print_opd(f, &in->a);
+        break;
+    case OP_COPY:
+        fprintf(f, "    ");
+        print_opd(f, &in->res);
+        fprintf(f, " = ");
+        print_opd(f, &in->a);
+        break;
+    case OP_ITOF:
+        fprintf(f, "    ");
+        print_opd(f, &in->res);
+        fprintf(f, " = itof ");
+        print_opd(f, &in->a);
+        break;
+    case OP_NOP:
+        fprintf(f, "    nop");
+        break;
+    default:   /* ADD, SUB, MUL, DIV */
+        fprintf(f, "    ");
+        print_opd(f, &in->res);
+        fprintf(f, " = ");
+        print_opd(f, &in->a);
+        fprintf(f, " %s ", op_symbol(in->op));
+        print_opd(f, &in->b);
+        break;
+    }
+}
+
 void tac_print(void) {
     printf("Three-address code:\n");
     for (int i = 0; i < ncode; i++) {
-        const Instr *in = &code[i];
         printf("%3d  ", i);
-        switch (in->op) {
-        case OP_LABEL:
-            printf("L%d:\n", in->label);
-            break;
-        case OP_GOTO:
-            printf("    goto L%d\n", in->label);
-            break;
-        case OP_IFGOTO:
-            printf("    if ");
-            print_opd(&in->a);
-            printf(" %s ", rel_symbol(in->rel));
-            print_opd(&in->b);
-            printf(" goto L%d\n", in->label);
-            break;
-        case OP_PRINT:
-            printf("    print ");
-            print_opd(&in->a);
-            printf("\n");
-            break;
-        case OP_COPY:
-            printf("    ");
-            print_opd(&in->res);
-            printf(" = ");
-            print_opd(&in->a);
-            printf("\n");
-            break;
-        case OP_ITOF:
-            printf("    ");
-            print_opd(&in->res);
-            printf(" = itof ");
-            print_opd(&in->a);
-            printf("\n");
-            break;
-        case OP_NOP:
-            printf("    nop\n");
-            break;
-        default:   /* ADD, SUB, MUL, DIV */
-            printf("    ");
-            print_opd(&in->res);
-            printf(" = ");
-            print_opd(&in->a);
-            printf(" %s ", op_symbol(in->op));
-            print_opd(&in->b);
-            printf("\n");
-            break;
-        }
+        tac_fprint_instr(stdout, i);
+        printf("\n");
     }
 }

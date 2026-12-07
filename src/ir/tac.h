@@ -1,3 +1,4 @@
+#include <stdio.h>
 #ifndef TAC_H
 #define TAC_H
 
@@ -56,6 +57,7 @@ void emit_ifgoto(RelOp rel, Operand a, Operand b, int label);
 
 void tac_reset(void);
 void tac_generate(Node *program);   /* AST -> TAC   (in tac_gen.c) */
-void tac_print(void);               /* the --tac flag               */
+void tac_print(void);                       /* the --tac flag                  */
+void tac_fprint_instr(FILE *f, int i);      /* text of instruction i, no index */              /* the --tac flag               */
 
 #endif
