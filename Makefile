@@ -20,9 +20,10 @@ build/lex.yy.c: src/scanner/lexer.l build/parser.tab.c
 SRC = src/parser/ast.c src/semantic/symtab.c src/semantic/typecheck.c \
       src/ir/tac.c src/ir/tac_gen.c \
       src/optimiser/basic_blocks.c src/optimiser/cfg.c src/optimiser/cfg_dot.c \
+      src/optimiser/optimisations.c src/optimiser/peephole.c \
       src/driver/main.c
 HDR = src/parser/ast.h src/semantic/symtab.h src/semantic/typecheck.h \
-      src/ir/tac.h src/optimiser/cfg.h
+      src/ir/tac.h src/optimiser/cfg.h src/optimiser/opt.h
 
 compiler: build/parser.tab.c build/lex.yy.c $(SRC) $(HDR)
 	$(CC) $(CFLAGS) -o compiler build/parser.tab.c build/lex.yy.c $(SRC)
