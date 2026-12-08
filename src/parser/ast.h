@@ -20,7 +20,8 @@ typedef struct Node {
     double fval;      
     char name[32];        
     Type decl_type;       
-    struct Node *a, *b, *c;   
+    struct Node *a, *b, *c;  
+    int su_label;         /* Sethi-Ullman label (phase P7)              */ 
     struct Node *next;    /* next statement when statements form a list */
 } Node;
 

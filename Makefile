@@ -1,5 +1,5 @@
 CC     = gcc
-CFLAGS = -Wall -Wextra -g -Wno-unused-function -Isrc/parser -Isrc/semantic -Isrc/ir -Isrc/optimiser -Ibuild
+CFLAGS = -Wall -Wextra -g -Wno-unused-function -Isrc/parser -Isrc/semantic -Isrc/ir -Isrc/optimiser -Isrc/codegen -Ibuild
 
 .PHONY: all test clean scanner-test ast-test
 
@@ -21,9 +21,12 @@ SRC = src/parser/ast.c src/semantic/symtab.c src/semantic/typecheck.c \
       src/ir/tac.c src/ir/tac_gen.c \
       src/optimiser/basic_blocks.c src/optimiser/cfg.c src/optimiser/cfg_dot.c \
       src/optimiser/optimisations.c src/optimiser/peephole.c \
+      src/codegen/sethi_ullman.c src/codegen/liveness.c src/codegen/interference.c \
+      src/codegen/register_allocator.c \
       src/driver/main.c
 HDR = src/parser/ast.h src/semantic/symtab.h src/semantic/typecheck.h \
-      src/ir/tac.h src/optimiser/cfg.h src/optimiser/opt.h
+      src/ir/tac.h src/optimiser/cfg.h src/optimiser/opt.h \
+      src/codegen/sethi_ullman.h src/codegen/regalloc.h
 
 compiler: build/parser.tab.c build/lex.yy.c $(SRC) $(HDR)
 	$(CC) $(CFLAGS) -o compiler build/parser.tab.c build/lex.yy.c $(SRC)

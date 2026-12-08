@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "ast.h"
 #include "symtab.h"
@@ -6,6 +7,8 @@
 #include "tac.h"
 #include "cfg.h"
 #include "opt.h"
+#include "sethi_ullman.h"
+#include "regalloc.h"
 
 extern FILE *yyin;
 extern int yyparse(void);
@@ -17,6 +20,8 @@ int main(int argc, char **argv) {
     int show_ast = 0, show_symtab = 0, show_tac = 0;
     int show_blocks = 0, show_cfg = 0, show_opt = 0;
     int do_opt = 1;
+    int show_su = 0, show_live = 0, show_graph = 0, show_alloc = 0;
+    int nregs = 4;
     const char *file = NULL;
 
     for (int i = 1; i < argc; i++) {
@@ -27,12 +32,29 @@ int main(int argc, char **argv) {
         else if (strcmp(argv[i], "--cfg") == 0) show_cfg = 1;
         else if (strcmp(argv[i], "--opt") == 0) show_opt = 1;
         else if (strcmp(argv[i], "--no-opt") == 0) do_opt = 0;
+        else if (strcmp(argv[i], "--su") == 0) show_su = 1;
+        else if (strcmp(argv[i], "--no-su") == 0) su_enabled = 0;
+        else if (strcmp(argv[i], "--live") == 0) show_live = 1;
+        else if (strcmp(argv[i], "--graph") == 0) show_graph = 1;
+        else if (strcmp(argv[i], "--alloc") == 0) show_alloc = 1;
+        else if (strcmp(argv[i], "--regs") == 0) {
+            if (i + 1 >= argc) {
+                fprintf(stderr, "--regs needs a number\n");
+                return 1;
+            }
+            nregs = atoi(argv[++i]);
+        }
         else file = argv[i];
     }
     if (file == NULL) {
         fprintf(stderr,
                 "usage: %s [--ast] [--symtab] [--tac] [--blocks] [--cfg] "
-                "[--opt] [--no-opt] file.src\n", argv[0]);
+                "[--opt] [--no-opt] [--su] [--no-su] [--live] [--graph] [--alloc] "
+                "[--regs N] file.src\n", argv[0]);
+        return 1;
+    }
+    if (nregs < 1 || nregs > MAX_REGS) {
+        fprintf(stderr, "--regs must be between 1 and %d\n", MAX_REGS);
         return 1;
     }
 
@@ -51,8 +73,11 @@ int main(int argc, char **argv) {
     if (show_ast) print_ast(program_root, 0);
     if (sem_errors > 0) return 1;
 
+    su_label_program(program_root);
+    if (show_su) su_print(program_root);
+
     tac_generate(program_root);
-    if (show_tac) tac_print();                /* always the code BEFORE optimising */
+    if (show_tac) tac_print();
 
     find_blocks();
     if (do_opt) {
@@ -61,10 +86,18 @@ int main(int argc, char **argv) {
         if (show_opt) {
             printf("Optimisation: %d folded, %d simplified, %d propagated, %d removed\n",
                    st.folded, st.simplified, st.propagated, st.removed);
-            tac_print();                      /* the code AFTER optimising */
+            tac_print();
         }
     }
     build_cfg();
+
+    compute_liveness();
+    if (show_live) print_liveness();
+    build_interference();
+    if (show_graph) print_interference();
+    allocate_registers(nregs);
+    if (show_alloc) print_allocation(nregs);
+
     if (show_blocks) print_blocks();
     if (show_cfg) {
         write_cfg_dot("build/cfg.dot");

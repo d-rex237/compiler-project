@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include "ast.h"
 #include "tac.h"
+#include "sethi_ullman.h"
 
 static Operand gen_expr(Node *n);
 static void    gen_stmts(Node *n);
@@ -39,10 +40,16 @@ static Operand gen_expr(Node *n) {
         emit(OP_ITOF, t, x, opd_none());
         return t;
     }
-    case N_BINOP: {
-        Operand l = gen_expr(n->a);      /* left side first        */
-        Operand r = gen_expr(n->b);      /* then the right side    */
-        Operand t = new_temp();          /* a fresh temp for the result */
+      case N_BINOP: {
+        Operand l, r;
+        if (su_enabled && n->b->su_label > n->a->su_label) {
+            r = gen_expr(n->b);          /* the heavier side first (Sethi-Ullman) */
+            l = gen_expr(n->a);
+        } else {
+            l = gen_expr(n->a);
+            r = gen_expr(n->b);
+        }
+        Operand t = new_temp();
         emit(binop_code(n->op), t, l, r);
         return t;
     }
@@ -53,8 +60,14 @@ static Operand gen_expr(Node *n) {
 
 /* Emit "if <inverse of cond> goto label": jump away when the condition is false. */
 static void gen_jump_if_false(Node *cond, int label) {
-    Operand l = gen_expr(cond->a);
-    Operand r = gen_expr(cond->b);
+    Operand l, r;
+    if (su_enabled && cond->b->su_label > cond->a->su_label) {
+        r = gen_expr(cond->b);
+        l = gen_expr(cond->a);
+    } else {
+        l = gen_expr(cond->a);
+        r = gen_expr(cond->b);
+    }
     emit_ifgoto(inverse(cond->rel), l, r, label);
 }
 
