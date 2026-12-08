@@ -1,0 +1,4 @@
+int z = 0;
+int r;
+r = 4 / z;
+print r;
