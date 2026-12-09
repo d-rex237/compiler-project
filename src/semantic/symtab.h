@@ -17,5 +17,7 @@ int     sym_insert(const char *name, Type type, int line);
 /* Returns the symbol, or NULL if the name is not declared. */
 Symbol *sym_lookup(const char *name);
 void    symtab_print(void);
+int     sym_count(void);               /* how many variables are declared */
+const Symbol *sym_at(int i);           /* the i-th one, in declaration order */
 
 #endif

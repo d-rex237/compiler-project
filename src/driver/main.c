@@ -9,6 +9,7 @@
 #include "opt.h"
 #include "sethi_ullman.h"
 #include "regalloc.h"
+#include "codegen.h"
 
 extern FILE *yyin;
 extern int yyparse(void);
@@ -22,6 +23,8 @@ int main(int argc, char **argv) {
     int do_opt = 1;
     int show_su = 0, show_live = 0, show_graph = 0, show_alloc = 0;
     int nregs = 4;
+    int show_asm = 0;
+    const char *out_path = NULL;
     const char *file = NULL;
 
     for (int i = 1; i < argc; i++) {
@@ -37,6 +40,14 @@ int main(int argc, char **argv) {
         else if (strcmp(argv[i], "--live") == 0) show_live = 1;
         else if (strcmp(argv[i], "--graph") == 0) show_graph = 1;
         else if (strcmp(argv[i], "--alloc") == 0) show_alloc = 1;
+        else if (strcmp(argv[i], "--asm") == 0) show_asm = 1;
+        else if (strcmp(argv[i], "-o") == 0) {
+            if (i + 1 >= argc) {
+                fprintf(stderr, "-o needs a file name\n");
+                return 1;
+            }
+            out_path = argv[++i];
+        }
         else if (strcmp(argv[i], "--regs") == 0) {
             if (i + 1 >= argc) {
                 fprintf(stderr, "--regs needs a number\n");
@@ -50,7 +61,7 @@ int main(int argc, char **argv) {
         fprintf(stderr,
                 "usage: %s [--ast] [--symtab] [--tac] [--blocks] [--cfg] "
                 "[--opt] [--no-opt] [--su] [--no-su] [--live] [--graph] [--alloc] "
-                "[--regs N] file.src\n", argv[0]);
+                "[--regs N] [--asm] [-o out.asm] file.src\n", argv[0]);
         return 1;
     }
     if (nregs < 1 || nregs > MAX_REGS) {
@@ -97,6 +108,19 @@ int main(int argc, char **argv) {
     if (show_graph) print_interference();
     allocate_registers(nregs);
     if (show_alloc) print_allocation(nregs);
+
+    if (out_path != NULL) {
+        FILE *out = fopen(out_path, "w");
+        if (out == NULL) {
+            perror(out_path);
+            return 1;
+        }
+        generate_asm(out, nregs);
+        fclose(out);
+        printf("wrote %s\n", out_path);
+    } else if (show_asm) {
+        generate_asm(stdout, nregs);
+    }
 
     if (show_blocks) print_blocks();
     if (show_cfg) {

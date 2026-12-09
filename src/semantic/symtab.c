@@ -38,3 +38,10 @@ void symtab_print(void) {
                table[i].type == T_INT ? "int" : "float", table[i].line);
     }
 }
+int sym_count(void) {
+    return count;
+}
+
+const Symbol *sym_at(int i) {
+    return &table[i];
+}
