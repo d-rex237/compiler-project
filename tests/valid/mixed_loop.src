@@ -1,0 +1,9 @@
+int a = 10;
+int b = 3;
+float x = 1.5;
+float y;
+while (a > 0) {
+    y = (a + b) * (x - b) - (a - b) * (x + a) / (b + 1);
+    if (y < 0) print y; else print a + b * 2;
+    a = a - 3;
+}

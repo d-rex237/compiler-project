@@ -10,7 +10,7 @@ int yylex(void);
 void yyerror(const char *msg);
 
 Node *program_root = NULL;   /* the finished tree */
-int syntax_errors = 0;
+#include "errors.h"
 %}
 
 %locations
@@ -111,6 +111,5 @@ factor
 %%
 
 void yyerror(const char *msg) {
-    fprintf(stderr, "syntax: line %d: %s\n", yylloc.first_line, msg);
-    syntax_errors++;
+    report_error("syntax", yylloc.first_line, "%s", msg);
 }

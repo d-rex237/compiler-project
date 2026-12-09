@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "parser.tab.h"
+#include "errors.h"
 
 /* The parser normally defines these; the scanner test has no parser. */
 YYSTYPE yylval;
@@ -8,7 +9,6 @@ YYLTYPE yylloc;
 extern int yylex(void);
 extern char *yytext;
 extern int yylineno;
-extern int lex_errors;
 extern FILE *yyin;
 
 
@@ -55,6 +55,6 @@ int main(int argc, char **argv) {
     while ((t = yylex()) != 0) {      /* yylex returns 0 at the end of input */
         printf("line %-3d %-10s %s\n", yylineno, token_name(t), yytext);
     }
-    printf("-- %d lexical error(s)\n", lex_errors);
-    return lex_errors ? 1 : 0;
+        printf("-- %d lexical error(s)\n", error_count());
+    return error_count() ? 1 : 0;
 }

@@ -1,0 +1,3 @@
+lexical: line 2: illegal character '@'
+syntax: line 2: syntax error, unexpected TOK_INT_LIT, expecting TOK_PLUS or TOK_MINUS or TOK_SEMI
+compilation failed: 2 error(s)

@@ -1,21 +1,11 @@
 #include <stdio.h>
-#include <stdarg.h>
 #include "ast.h"
 #include "symtab.h"
 #include "typecheck.h"
+#include "errors.h"
 
-static int errors = 0;
-
-/* Print "semantic: line N: message" and count the error. */
-static void sem_error(int line, const char *fmt, ...) {
-    va_list args;
-    fprintf(stderr, "semantic: line %d: ", line);
-    va_start(args, fmt);
-    vfprintf(stderr, fmt, args);
-    va_end(args);
-    fprintf(stderr, "\n");
-    errors++;
-}
+/* All semantic errors go through the shared reporter. */
+#define sem_error(line, ...) report_error("semantic", line, __VA_ARGS__)
 
 /* Work out the type of an expression, and store it in the node.
    Where an int meets a float, the int operand is wrapped in an ITOF node. */
@@ -136,9 +126,10 @@ static void check_stmts(Node *n) {
     }
 }
 
+/* Returns the number of semantic errors found. */
 int typecheck(Node *program) {
-    errors = 0;
+    int before = error_count();
     symtab_init();
     check_stmts(program);
-    return errors;
+    return error_count() - before;
 }

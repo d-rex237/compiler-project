@@ -5,8 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "parser.tab.h"
-
-int lex_errors = 0;
+#include "errors.h"
 
 /* Run before every rule: remember which line the current token is on. */
 #define YY_USER_ACTION yylloc.first_line = yylloc.last_line = yylineno;
@@ -50,8 +49,6 @@ LETTER  [a-zA-Z_]
 "//".*        { /* comment: skip it */ }
 [ \t\r\n]+    { /* whitespace: skip it */ }
 
-.   { fprintf(stderr, "lexical: line %d: illegal character '%s'\n",
-              yylineno, yytext);
-      lex_errors++; }
+.   { report_error("lexical", yylineno, "illegal character '%s'", yytext); }
 
 %%

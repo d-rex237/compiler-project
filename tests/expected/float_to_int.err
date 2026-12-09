@@ -1,0 +1,2 @@
+semantic: line 3: cannot assign float value to int variable 'i'
+compilation failed: 1 error(s)

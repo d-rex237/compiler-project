@@ -1,0 +1,12 @@
+int n = 6;
+int fact = 1;
+int i = 1;
+float avg = 0.0;
+while (i <= n) {
+    fact = fact * i;
+    avg = avg + i / 2;
+    i = i + 1;
+}
+print fact;
+print avg;
+if (fact > 100) print fact / 7; else print 0;

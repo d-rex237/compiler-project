@@ -1,0 +1,2 @@
+syntax: line 1: syntax error, unexpected TOK_ID, expecting TOK_ASSIGN or TOK_SEMI
+compilation failed: 1 error(s)

@@ -10,20 +10,31 @@
 #include "sethi_ullman.h"
 #include "regalloc.h"
 #include "codegen.h"
+#include "errors.h"
+
+/* Exit codes:  0 = success
+                1 = the user's program has errors (lexical, syntax or semantic)
+                2 = the compiler was used wrongly (bad option, file not found) */
+#define EXIT_OK        0
+#define EXIT_BAD_INPUT 1
+#define EXIT_USAGE     2
 
 extern FILE *yyin;
 extern int yyparse(void);
 extern Node *program_root;
-extern int syntax_errors;
-extern int lex_errors;
+
+static int fail_with_errors(void) {
+    fprintf(stderr, "compilation failed: %d error(s)\n", error_count());
+    return EXIT_BAD_INPUT;
+}
 
 int main(int argc, char **argv) {
     int show_ast = 0, show_symtab = 0, show_tac = 0;
     int show_blocks = 0, show_cfg = 0, show_opt = 0;
     int do_opt = 1;
     int show_su = 0, show_live = 0, show_graph = 0, show_alloc = 0;
-    int nregs = 4;
     int show_asm = 0;
+    int nregs = 4;
     const char *out_path = NULL;
     const char *file = NULL;
 
@@ -44,46 +55,57 @@ int main(int argc, char **argv) {
         else if (strcmp(argv[i], "-o") == 0) {
             if (i + 1 >= argc) {
                 fprintf(stderr, "-o needs a file name\n");
-                return 1;
+                return EXIT_USAGE;
             }
             out_path = argv[++i];
         }
         else if (strcmp(argv[i], "--regs") == 0) {
             if (i + 1 >= argc) {
                 fprintf(stderr, "--regs needs a number\n");
-                return 1;
+                return EXIT_USAGE;
             }
             nregs = atoi(argv[++i]);
+        }
+        else if (argv[i][0] == '-') {
+            fprintf(stderr, "unknown option: %s\n", argv[i]);
+            return EXIT_USAGE;
         }
         else file = argv[i];
     }
     if (file == NULL) {
         fprintf(stderr,
-                "usage: %s [--ast] [--symtab] [--tac] [--blocks] [--cfg] "
-                "[--opt] [--no-opt] [--su] [--no-su] [--live] [--graph] [--alloc] "
-                "[--regs N] [--asm] [-o out.asm] file.src\n", argv[0]);
-        return 1;
+                "usage: %s [options] file.src\n"
+                "  phases:  --ast --symtab --tac --opt --blocks --cfg --su\n"
+                "           --live --graph --alloc --asm\n"
+                "  control: --no-opt --no-su --regs N -o out.asm\n", argv[0]);
+        return EXIT_USAGE;
     }
     if (nregs < 1 || nregs > MAX_REGS) {
         fprintf(stderr, "--regs must be between 1 and %d\n", MAX_REGS);
-        return 1;
+        return EXIT_USAGE;
     }
 
     yyin = fopen(file, "r");
     if (yyin == NULL) {
         perror(file);
-        return 1;
+        return EXIT_USAGE;
     }
 
+    /* ---- front end: scanner + parser ---- */
     int status = yyparse();
     fclose(yyin);
-    if (status != 0 || syntax_errors > 0 || lex_errors > 0) return 1;
+    if (status != 0 && error_count() == 0) {
+        report_error("syntax", 0, "the parser stopped unexpectedly");
+    }
+    if (error_count() > 0) return fail_with_errors();
 
-    int sem_errors = typecheck(program_root);
+    /* ---- semantic analysis ---- */
+    typecheck(program_root);
     if (show_symtab) symtab_print();
     if (show_ast) print_ast(program_root, 0);
-    if (sem_errors > 0) return 1;
+    if (error_count() > 0) return fail_with_errors();
 
+    /* ---- from here on the program is correct: no more user errors ---- */
     su_label_program(program_root);
     if (show_su) su_print(program_root);
 
@@ -113,7 +135,7 @@ int main(int argc, char **argv) {
         FILE *out = fopen(out_path, "w");
         if (out == NULL) {
             perror(out_path);
-            return 1;
+            return EXIT_USAGE;
         }
         generate_asm(out, nregs);
         fclose(out);
@@ -127,5 +149,5 @@ int main(int argc, char **argv) {
         write_cfg_dot("build/cfg.dot");
         printf("wrote build/cfg.dot\n");
     }
-    return 0;
+    return EXIT_OK;
 }

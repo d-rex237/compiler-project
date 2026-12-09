@@ -1,0 +1,3 @@
+semantic: line 2: variable 'q' used before declaration
+semantic: line 3: variable 'z' used before declaration
+compilation failed: 2 error(s)
